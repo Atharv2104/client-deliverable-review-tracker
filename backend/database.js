@@ -4,6 +4,13 @@ const Database = require('better-sqlite3');
 
 const DEFAULT_DB_PATH = path.join(__dirname, 'database', 'review_tracker.db');
 
+function ensureWritableDir(targetPath) {
+  const dir = path.dirname(targetPath);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+}
+
 /**
  * Initializes and returns the SQLite database connection, creating the
  * `submissions` table and seeding sample records if the table is empty.
@@ -12,12 +19,22 @@ const DEFAULT_DB_PATH = path.join(__dirname, 'database', 'review_tracker.db');
  * @returns {import('better-sqlite3').Database}
  */
 function initDatabase(dbPath = process.env.DB_PATH || DEFAULT_DB_PATH, options = {}) {
-  const dbDir = path.dirname(dbPath);
-  if (!fs.existsSync(dbDir)) {
-    fs.mkdirSync(dbDir, { recursive: true });
+  let resolvedPath = dbPath;
+  try {
+    ensureWritableDir(resolvedPath);
+  } catch (err) {
+    if (resolvedPath !== DEFAULT_DB_PATH && (err.code === 'EACCES' || err.code === 'EPERM' || err.code === 'EROFS')) {
+      console.warn(
+        `Warning: Cannot access "${resolvedPath}" (${err.code}). Falling back to default SQLite path "${DEFAULT_DB_PATH}".`
+      );
+      resolvedPath = DEFAULT_DB_PATH;
+      ensureWritableDir(resolvedPath);
+    } else {
+      throw err;
+    }
   }
 
-  const db = new Database(dbPath);
+  const db = new Database(resolvedPath);
   db.pragma('journal_mode = WAL');
 
   db.exec(`
