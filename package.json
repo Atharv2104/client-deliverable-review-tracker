@@ -1,0 +1,26 @@
+{
+  "name": "reviewflow",
+  "version": "1.0.0",
+  "description": "ReviewFlow - Client Deliverable Review Tracker",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "nodemon backend/server.js",
+    "test": "node tests/api.test.js"
+  },
+  "keywords": [
+    "review-tracker",
+    "express",
+    "sqlite",
+    "fullstack"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^11.8.1",
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}

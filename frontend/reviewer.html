@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReviewFlow — Reviewer Dashboard</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">RF</div>
+        <div>
+          <div class="brand-name">ReviewFlow</div>
+          <div class="brand-sub">Deliverable Tracker</div>
+        </div>
+      </div>
+
+      <nav class="nav-menu" aria-label="Primary navigation">
+        <a href="/index.html" class="nav-link">
+          <span class="nav-icon" aria-hidden="true">&#9881;</span>
+          <span>Developer Dashboard</span>
+        </a>
+        <a href="/reviewer.html" class="nav-link active">
+          <span class="nav-icon" aria-hidden="true">&#10003;</span>
+          <span>Reviewer Dashboard</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="role-chip">
+          <span class="status-dot dot-reviewer"></span>
+          <span>Reviewer Panel</span>
+        </div>
+        <p class="sidebar-note">Evaluate submitted repositories, approve deliverables, or request changes with feedback.</p>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h1>Reviewer Dashboard</h1>
+          <p class="topbar-subtitle">Inspect submitted GitHub projects, approve work, or request changes.</p>
+        </div>
+        <div class="topbar-actions">
+          <button id="refreshBtn" class="btn btn-secondary" type="button">Refresh</button>
+          <span class="profile-pill reviewer-pill">Reviewer Panel</span>
+        </div>
+      </header>
+
+      <!-- Statistics Row -->
+      <section class="stats-grid" aria-label="Review statistics">
+        <article class="stat-card">
+          <span class="stat-label">Total Projects</span>
+          <strong id="statTotal" class="stat-value">0</strong>
+        </article>
+        <article class="stat-card stat-pending">
+          <span class="stat-label">Pending</span>
+          <strong id="statPending" class="stat-value">0</strong>
+        </article>
+        <article class="stat-card stat-approved">
+          <span class="stat-label">Approved</span>
+          <strong id="statApproved" class="stat-value">0</strong>
+        </article>
+        <article class="stat-card stat-changes">
+          <span class="stat-label">Changes Requested</span>
+          <strong id="statChanges" class="stat-value">0</strong>
+        </article>
+      </section>
+
+      <!-- Filter & Search Controls -->
+      <section class="card controls-card" aria-label="Filter and search submissions">
+        <div class="controls-bar">
+          <div class="search-box">
+            <label for="searchInput" class="sr-only">Search by project title</label>
+            <input
+              type="search"
+              id="searchInput"
+              placeholder="Search by project title..."
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="filter-group" role="group" aria-label="Filter by status">
+            <button type="button" class="filter-btn active" data-status="All">All</button>
+            <button type="button" class="filter-btn" data-status="Pending">Pending</button>
+            <button type="button" class="filter-btn" data-status="Approved">Approved</button>
+            <button type="button" class="filter-btn" data-status="Changes Requested">Changes Requested</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Submissions Review Table -->
+      <section class="card table-card" aria-labelledby="reviewQueueHeading">
+        <div class="card-header">
+          <div>
+            <h2 id="reviewQueueHeading">Submitted Deliverables</h2>
+            <p class="card-subtitle">Approve deliverables or request changes with mandatory reviewer feedback.</p>
+          </div>
+          <span id="submissionCountBadge" class="count-pill">0 items</span>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Project</th>
+                <th>Repository</th>
+                <th>Status</th>
+                <th>Feedback</th>
+                <th>Updated</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="reviewerBody">
+              <tr>
+                <td colspan="6" class="empty-cell">Loading submissions...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Request Changes Feedback Modal -->
+  <div id="feedbackModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modalTitle">Request Changes</h3>
+          <p id="modalProjectName" class="modal-subtitle"></p>
+        </div>
+        <button id="closeModalBtn" type="button" class="icon-btn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="feedbackForm" novalidate>
+        <div class="modal-body">
+          <div id="modalSummaryPreview" class="modal-preview"></div>
+
+          <div class="form-group">
+            <label for="feedbackInput">Reviewer Feedback <span class="required">*</span></label>
+            <textarea
+              id="feedbackInput"
+              rows="4"
+              placeholder="Explain clearly what needs to be fixed or improved before approval..."
+              required
+            ></textarea>
+            <span id="feedbackError" class="field-error"></span>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="cancelModalBtn" type="button" class="btn btn-secondary">Cancel</button>
+          <button id="submitFeedbackBtn" type="submit" class="btn btn-danger">Submit Review</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Details Modal -->
+  <div id="detailsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="detailsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="detailsTitle">Submission Details</h3>
+          <p id="detailsMeta" class="modal-subtitle"></p>
+        </div>
+        <button id="closeDetailsBtn" type="button" class="icon-btn" aria-label="Close details">&times;</button>
+      </div>
+      <div class="modal-body details-body">
+        <div class="detail-row">
+          <span class="detail-label">Status</span>
+          <div id="detailsStatus"></div>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">GitHub Repository</span>
+          <a id="detailsRepo" href="#" target="_blank" rel="noopener noreferrer" class="repo-link"></a>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Project Summary</span>
+          <p id="detailsSummary" class="detail-text"></p>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Reviewer Feedback</span>
+          <p id="detailsFeedback" class="detail-text"></p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="doneDetailsBtn" type="button" class="btn btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/js/reviewer.js"></script>
+</body>
+</html>
